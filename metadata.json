@@ -1,0 +1,6 @@
+{
+  "name": "SignCaption",
+  "description": "Browser-only live webcam ASL fingerspelling and starter sign subtitles using MediaPipe HandLandmarker and a custom KNN classifier.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": []
+}
