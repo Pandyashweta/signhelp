@@ -1,114 +1,340 @@
-import { Camera, CameraOff } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Camera,
+  CameraOff,
+  Check,
+  Copy,
+  Delete,
+  Download,
+  Eye,
+  EyeOff,
+  ScanFace,
+  SlidersHorizontal,
+  Space,
+  Trash2,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import type { CameraStatus } from '../hooks/useHandTracking';
+import type { StabilityConfig } from '../lib/stabilityBuffer';
+import { ControlsPanel } from './ControlsPanel';
 
 interface HeaderProps {
   status: CameraStatus;
   isRunning: boolean;
+  visible: boolean;
+  transcript: string;
+  showSkeleton: boolean;
+  faceEnabled: boolean;
+  stabilityConfig: StabilityConfig;
+  totalSamples: number;
+  trainedLabelCount: number;
+  dataSourceNote: string;
   onStartCamera: () => void;
   onStopCamera: () => void;
-  onNavigate: (section: 'live' | 'train' | 'guide') => void;
-  activeTab: 'controls' | 'train';
+  onToggleSkeleton: () => void;
+  onToggleFace: () => void;
+  onSpace: () => void;
+  onBackspace: () => void;
+  onClear: () => void;
+  onChangeConfig: (next: StabilityConfig) => void;
+  onOpenTrain: () => void;
+  onPopoverOpenChange: (open: boolean) => void;
 }
 
 export function Header({
   status,
   isRunning,
+  visible,
+  transcript,
+  showSkeleton,
+  faceEnabled,
+  stabilityConfig,
+  totalSamples,
+  trainedLabelCount,
+  dataSourceNote,
   onStartCamera,
   onStopCamera,
-  onNavigate,
-  activeTab,
+  onToggleSkeleton,
+  onToggleFace,
+  onSpace,
+  onBackspace,
+  onClear,
+  onChangeConfig,
+  onOpenTrain,
+  onPopoverOpenChange,
 }: HeaderProps) {
+  const [copied, setCopied] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [timingOpen, setTimingOpen] = useState(false);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+
   const isBusy = status === 'loading-model' || status === 'requesting-camera';
+  const hasText = transcript.trim().length > 0;
+  const speechSupported =
+    typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  useEffect(() => {
+    onPopoverOpenChange(timingOpen);
+  }, [timingOpen, onPopoverOpenChange]);
+
+  useEffect(() => {
+    return () => {
+      if (speechSupported) window.speechSynthesis.cancel();
+    };
+  }, [speechSupported]);
+
+  useEffect(() => {
+    if (!timingOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        setTimingOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTimingOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [timingOpen]);
+
+  const handleCopy = async () => {
+    if (!hasText) return;
+    try {
+      await navigator.clipboard.writeText(transcript.trim());
+    } catch {
+      const el = document.createElement('textarea');
+      el.value = transcript.trim();
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
+  };
+
+  const handleSpeak = () => {
+    if (!speechSupported || !hasText) return;
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(transcript.trim());
+    utterance.rate = 0.96;
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const handleDownload = () => {
+    if (!hasText) return;
+    const blob = new Blob([`${transcript.trim()}\n`], {
+      type: 'text/plain;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `signcaption-${new Date().toISOString().slice(0, 10)}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const btnShared =
+    'inline-flex items-center justify-center gap-1.5 h-8 px-2.5 border text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]';
+  const btnDefault = `${btnShared} border-white/20 bg-[#141414]/85 text-[#FAFAFA] hover:border-white hover:bg-[#1F1F1F]`;
+  const btnActive = `${btnShared} border-white bg-white text-[#0A0A0A] hover:bg-[#E5E5E5]`;
+  const btnAccent = `${btnShared} border-[#C4552D] bg-[#C4552D] text-white hover:bg-[#A64320] hover:border-[#A64320]`;
 
   return (
-    <header className="border-b border-[#D6CFC2] bg-[#F6F2EA]">
-      <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-4 sm:px-8">
-        {/* Brand mark + short tagline */}
-        <div className="flex items-baseline gap-3.5 min-w-0">
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate('live');
-            }}
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C4552D]"
+    <header
+      className={`pointer-events-none absolute inset-x-0 top-0 z-30 bg-transparent transition-opacity duration-200 ${
+        visible ? 'opacity-100' : 'opacity-0'
+      }`}
+    >
+      <div
+        className={`flex items-center justify-between gap-3 px-4 py-3 sm:px-6 ${
+          visible ? 'pointer-events-auto' : 'pointer-events-none'
+        }`}
+      >
+        {/* Text-only brand title */}
+        <span className="font-serif text-lg sm:text-xl font-medium tracking-[-0.02em] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.75)] whitespace-nowrap shrink-0 select-none">
+          SignCaption
+        </span>
+
+        {/* Floating caption & camera controls */}
+        <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
+          <button
+            type="button"
+            onClick={onSpace}
+            title="Insert space"
+            aria-label="Insert space"
+            className={btnDefault}
           >
-            {/* Editorial hand-and-caption ink mark */}
-            <svg
-              width="26"
-              height="26"
-              viewBox="0 0 28 28"
-              fill="none"
-              aria-hidden="true"
-              className="shrink-0"
+            <Space className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden lg:inline">Space</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onBackspace}
+            disabled={!transcript.length}
+            title="Backspace"
+            aria-label="Backspace"
+            className={btnDefault}
+          >
+            <Delete className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden xl:inline">Backspace</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onClear}
+            disabled={!transcript.length}
+            title="Clear captions"
+            aria-label="Clear captions"
+            className={`${btnDefault} hover:border-[#C4552D]`}
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden xl:inline">Clear</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopy}
+            disabled={!hasText}
+            title="Copy transcript"
+            aria-label="Copy transcript"
+            className={btnDefault}
+          >
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-[#C4552D]" aria-hidden="true" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span className="hidden lg:inline">{copied ? 'Copied' : 'Copy'}</span>
+          </button>
+
+          {speechSupported && (
+            <button
+              type="button"
+              onClick={handleSpeak}
+              disabled={!hasText}
+              title={speaking ? 'Stop speaking' : 'Speak transcript'}
+              aria-label={speaking ? 'Stop speaking' : 'Speak transcript'}
+              className={speaking ? btnAccent : btnDefault}
             >
-              <rect x="1.5" y="1.5" width="25" height="25" rx="3" stroke="#1F1D1A" strokeWidth="1.5" />
-              <path
-                d="M10 15.5V8.8C10 8.1 10.5 7.5 11.2 7.5C11.9 7.5 12.4 8.1 12.4 8.8V13.2M12.4 13.2V7.6C12.4 6.9 13 6.3 13.7 6.3C14.4 6.3 14.9 6.9 14.9 7.6V13.2M14.9 13.2V8.6C14.9 7.9 15.5 7.3 16.2 7.3C16.9 7.3 17.4 7.9 17.4 8.6V15.4C17.4 17.8 15.6 19.5 13.3 19.5H12.5C10.5 19.5 9.2 18.2 8.7 16.4L7.7 13.4C7.5 12.7 7.9 12 8.6 11.8C9.2 11.6 9.8 12 10 12.6"
-                stroke="#1F1D1A"
-                strokeWidth="1.45"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <line x1="6.5" y1="22.8" x2="15.5" y2="22.8" stroke="#C4552D" strokeWidth="2" strokeLinecap="round" />
-              <line x1="18.2" y1="22.8" x2="21.5" y2="22.8" stroke="#1F1D1A" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
-            <span className="font-serif text-[1.35rem] font-medium tracking-[-0.02em] text-[#1F1D1A]">
-              SignCaption
-            </span>
-          </a>
-          <span className="hidden lg:inline text-sm text-[#5B564D] truncate">
-            Live ASL fingerspelling &amp; starter sign subtitles, locally in your browser.
-          </span>
+              {speaking ? (
+                <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span className="hidden lg:inline">{speaking ? 'Stop' : 'Speak'}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleDownload}
+            disabled={!hasText}
+            title="Download transcript (.txt)"
+            aria-label="Download transcript as .txt"
+            className={btnDefault}
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden xl:inline">.txt</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleSkeleton}
+            aria-pressed={showSkeleton}
+            title={`Hand skeleton ${showSkeleton ? 'on' : 'off'}`}
+            aria-label={`Hand skeleton ${showSkeleton ? 'on' : 'off'}`}
+            className={showSkeleton ? btnActive : btnDefault}
+          >
+            {showSkeleton ? (
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span className="hidden md:inline">Skeleton</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleFace}
+            aria-pressed={faceEnabled}
+            title={`Face detection ${faceEnabled ? 'on' : 'off'}`}
+            aria-label={`Face detection ${faceEnabled ? 'on' : 'off'}`}
+            className={faceEnabled ? btnActive : btnDefault}
+          >
+            <ScanFace className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden md:inline">Face</span>
+          </button>
+
+          {/* Timing / threshold controls popover */}
+          <div className="relative" ref={popoverRef}>
+            <button
+              type="button"
+              onClick={() => setTimingOpen((o) => !o)}
+              aria-expanded={timingOpen}
+              title="Caption timing settings"
+              aria-label="Caption timing settings"
+              className={timingOpen ? btnActive : btnDefault}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden md:inline">Controls</span>
+            </button>
+
+            {timingOpen && (
+              <div className="fixed right-4 top-14 z-50 w-[min(340px,calc(100vw-2rem))] max-h-[calc(100dvh-6.5rem)] overflow-y-auto border border-white/20 bg-[#121212] p-5 text-[#FAFAFA] shadow-lg">
+                <ControlsPanel
+                  config={stabilityConfig}
+                  onChangeConfig={onChangeConfig}
+                  totalSamples={totalSamples}
+                  trainedLabelCount={trainedLabelCount}
+                  dataSourceNote={dataSourceNote}
+                  onOpenTrain={() => {
+                    setTimingOpen(false);
+                    onOpenTrain();
+                  }}
+                />
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Navigation links + primary camera button */}
-        <div className="flex items-center gap-6 shrink-0">
-          <nav className="hidden sm:flex items-center gap-6 text-sm text-[#5B564D]" aria-label="Primary">
-            <button
-              type="button"
-              onClick={() => onNavigate('live')}
-              className={`whitespace-nowrap shrink-0 cursor-pointer pb-0.5 transition-colors hover:text-[#1F1D1A] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C4552D] ${
-                activeTab === 'controls' ? 'text-[#1F1D1A] border-b border-[#1F1D1A]' : ''
-              }`}
-            >
-              Live Captions
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('train')}
-              className={`whitespace-nowrap shrink-0 cursor-pointer pb-0.5 transition-colors hover:text-[#1F1D1A] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C4552D] ${
-                activeTab === 'train' ? 'text-[#1F1D1A] border-b border-[#1F1D1A]' : ''
-              }`}
-            >
-              Train Mode
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('guide')}
-              className="whitespace-nowrap shrink-0 cursor-pointer pb-0.5 transition-colors hover:text-[#1F1D1A] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C4552D]"
-            >
-              Sign Guide
-            </button>
-          </nav>
-
+        {/* Camera Start/Stop action */}
+        <div className="shrink-0">
           {isRunning ? (
             <button
               type="button"
               onClick={onStopCamera}
-              className="inline-flex items-center gap-2 border border-[#1F1D1A] bg-[#FAF7F1] px-4 py-2 text-sm font-medium text-[#1F1D1A] whitespace-nowrap shrink-0 cursor-pointer transition-colors hover:bg-[#EDE7DC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]"
+              className="inline-flex items-center gap-1.5 h-8 border border-white/30 bg-[#141414]/85 px-3 text-xs font-medium text-white whitespace-nowrap shrink-0 cursor-pointer transition-colors hover:border-white hover:bg-[#1F1F1F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]"
             >
-              <CameraOff className="h-4 w-4" aria-hidden="true" />
-              <span>Stop Camera</span>
+              <CameraOff className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Stop</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={onStartCamera}
               disabled={isBusy}
-              className="inline-flex items-center gap-2 border border-[#C4552D] bg-[#C4552D] px-4 py-2 text-sm font-medium text-[#FAF7F1] whitespace-nowrap shrink-0 cursor-pointer transition-colors hover:bg-[#A64320] hover:border-[#A64320] disabled:opacity-60 disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F1D1A]"
+              className="inline-flex items-center gap-1.5 h-8 border border-[#C4552D] bg-[#C4552D] px-3 text-xs font-medium text-white whitespace-nowrap shrink-0 cursor-pointer transition-colors hover:bg-[#A64320] hover:border-[#A64320] disabled:opacity-60 disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              <Camera className="h-4 w-4" aria-hidden="true" />
+              <Camera className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isBusy ? 'Starting...' : 'Start Camera'}</span>
             </button>
           )}

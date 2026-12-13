@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, Sliders, X } from 'lucide-react';
 import { Header } from './components/Header';
 import { CameraStage } from './components/CameraStage';
-import { TranscriptBar } from './components/TranscriptBar';
-import { ControlsPanel } from './components/ControlsPanel';
 import { TrainPanel } from './components/TrainPanel';
 import { SignGuide } from './components/SignGuide';
 import { useHandTracking, type HandFramePayload } from './hooks/useHandTracking';
@@ -24,19 +23,25 @@ import {
   type StabilityConfig,
 } from './lib/stabilityBuffer';
 import { extractSamplesFromVideoFile } from './lib/videoTrainer';
+import type { FaceAnalysis } from './lib/faceAnalysis';
 
 const RECORD_TARGET_SAMPLES = 30;
 // Capture one training sample every ~65 ms (~15 samples/sec -> ~2 s for 30 samples)
 // so slight natural wrist drift is recorded instead of 30 identical consecutive frames.
 const RECORD_INTERVAL_MS = 65;
 
+type FooterDrawer = 'none' | 'train' | 'guide';
+
 export default function App() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const workspaceRef = useRef<HTMLDivElement | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'controls' | 'train'>('controls');
+  const [activeDrawer, setActiveDrawer] = useState<FooterDrawer>('none');
+  const [headerPopoverOpen, setHeaderPopoverOpen] = useState<boolean>(false);
+  const [chromeVisible, setChromeVisible] = useState<boolean>(true);
+  const hideTimerRef = useRef<number | null>(null);
   const [showSkeleton, setShowSkeleton] = useState<boolean>(true);
+  const [faceEnabled, setFaceEnabled] = useState<boolean>(true);
   const [transcript, setTranscript] = useState<string>('');
   const [stabilityConfig, setStabilityConfig] = useState<StabilityConfig>(
     DEFAULT_STABILITY_CONFIG
@@ -49,6 +54,7 @@ export default function App() {
   // Live inference UI state
   const [handCount, setHandCount] = useState<number>(0);
   const [prediction, setPrediction] = useState<Prediction | null>(null);
+  const [faceAnalysis, setFaceAnalysis] = useState<FaceAnalysis | null>(null);
   const [holdProgress, setHoldProgress] = useState<number>(0);
   const [spaceProgress, setSpaceProgress] = useState<number>(0);
 
@@ -111,6 +117,16 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  // Close open drawer with Escape key
+  useEffect(() => {
+    if (activeDrawer === 'none') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveDrawer('none');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeDrawer]);
 
   const commitSamples = useCallback((next: SignSample[], note?: string) => {
     setSamples(next);
@@ -188,7 +204,7 @@ export default function App() {
         return;
       }
 
-      // Branch 2: Live KNN classification + stability buffer
+      // Branch 2: Live KNN + ASL geometry classification + stability buffer
       const hasHand = frame.handCount > 0 && frame.primaryVector !== null;
       const pred =
         hasHand && frame.primaryVector
@@ -220,6 +236,7 @@ export default function App() {
         lastUiSyncMsRef.current = now;
         setHandCount(frame.handCount);
         setPrediction(pred);
+        setFaceAnalysis(frame.face);
         setHoldProgress(snap.holdProgress);
         setSpaceProgress(snap.spaceProgress);
       }
@@ -232,6 +249,7 @@ export default function App() {
       videoRef,
       canvasRef,
       showSkeleton,
+      faceEnabled,
       onFrame: handleFrame,
     });
 
@@ -244,10 +262,38 @@ export default function App() {
       }
       setHandCount(0);
       setPrediction(null);
+      setFaceAnalysis(null);
       setHoldProgress(0);
       setSpaceProgress(0);
+      setChromeVisible(true);
     }
   }, [isRunning, finishRecording]);
+
+  // Auto-hide transparent header & footer after 2.4 s of inactivity while camera is live
+  const bumpChromeVisibility = useCallback(() => {
+    setChromeVisible(true);
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+    if (status === 'ready' && activeDrawer === 'none' && !headerPopoverOpen) {
+      hideTimerRef.current = window.setTimeout(() => {
+        setChromeVisible(false);
+      }, 2400);
+    }
+  }, [status, activeDrawer, headerPopoverOpen]);
+
+  useEffect(() => {
+    bumpChromeVisibility();
+    return () => {
+      if (hideTimerRef.current !== null) {
+        window.clearTimeout(hideTimerRef.current);
+      }
+    };
+  }, [bumpChromeVisibility]);
+
+  const showFloatingChrome =
+    status !== 'ready' || activeDrawer !== 'none' || headerPopoverOpen || chromeVisible;
 
   // Transcript manual controls
   const handleSpace = useCallback(() => {
@@ -356,164 +402,183 @@ export default function App() {
     [commitSamples]
   );
 
-  const handleNavigate = useCallback((section: 'live' | 'train' | 'guide') => {
-    if (section === 'guide') {
-      document.getElementById('sign-guide')?.scrollIntoView({ behavior: 'smooth' });
-      return;
-    }
-    setActiveTab(section === 'train' ? 'train' : 'controls');
-    workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, []);
-
   const handleSelectSignFromGuide = useCallback((label: string) => {
     setSelectedLabel(label);
-    setActiveTab('train');
-    workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setActiveDrawer('train');
+  }, []);
+
+  const toggleDrawer = useCallback((drawer: 'train' | 'guide') => {
+    setActiveDrawer((prev) => (prev === drawer ? 'none' : drawer));
   }, []);
 
   return (
-    <div id="top" className="min-h-screen bg-[#F6F2EA] text-[#1F1D1A]">
-      <Header
-        status={status}
-        isRunning={isRunning}
-        onStartCamera={startCamera}
-        onStopCamera={stopCamera}
-        onNavigate={handleNavigate}
-        activeTab={activeTab}
-      />
-
-      <main className="mx-auto max-w-[1360px] px-5 pt-6 sm:px-8 sm:pt-8">
-        {/* Editorial title & subtle margin note above the workspace */}
-        <div
-          ref={workspaceRef}
-          className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"
-        >
-          <div>
-            <h1 className="font-serif text-2xl sm:text-[2rem] font-medium leading-tight tracking-[-0.02em] text-[#1F1D1A]">
-              Live Sign Subtitles
-            </h1>
-            <p className="mt-1 text-sm text-[#5B564D]">
-              Static ASL letters (A–Z, excluding motion signs J &amp; Z) plus HELLO, YES, NO, THANKS, and I-LOVE-YOU.
-            </p>
-          </div>
-          <p className="font-serif italic text-xs sm:text-sm text-[#7A7469] sm:text-right">
-            hold your hand steady for ~0.7 s · pause 1.5 s for a space
-          </p>
-        </div>
-
-        {/* Main 2-column layout: large video panel + narrow editorial sidebar */}
-        <div className="grid items-start gap-7 lg:grid-cols-12">
-          {/* Left column: Camera stage + Subtitle bar + Transcript controls */}
-          <div className="lg:col-span-8">
-            <CameraStage
-              videoRef={videoRef}
-              canvasRef={canvasRef}
-              status={status}
-              errorMessage={errorMessage}
-              delegateUsed={delegateUsed}
-              handCount={handCount}
-              prediction={prediction}
-              holdProgress={holdProgress}
-              spaceProgress={spaceProgress}
-              transcript={transcript}
-              isRecording={isRecording}
-              recordingLabel={selectedLabel}
-              recordingProgress={recordingProgress}
-              recordingTarget={RECORD_TARGET_SAMPLES}
-              onStartCamera={startCamera}
-            />
-
-            <TranscriptBar
-              transcript={transcript}
-              showSkeleton={showSkeleton}
-              onToggleSkeleton={() => setShowSkeleton((s) => !s)}
-              onSpace={handleSpace}
-              onBackspace={handleBackspace}
-              onClear={handleClear}
-            />
-          </div>
-
-          {/* Right column: Narrow editorial sidebar with Controls & Train Mode tabs */}
-          <aside
-            aria-label="Controls and training sidebar"
-            className="lg:col-span-4 border border-[#D6CFC2] bg-[#FAF7F1]"
-          >
-            {/* Segmented tab switcher */}
-            <div className="grid grid-cols-2 border-b border-[#D6CFC2] bg-[#EDE7DC]/60">
-              <button
-                type="button"
-                onClick={() => setActiveTab('controls')}
-                className={`py-3 text-sm font-medium whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C4552D] ${
-                  activeTab === 'controls'
-                    ? 'bg-[#FAF7F1] text-[#1F1D1A] border-b-2 border-b-[#C4552D] -mb-[1px]'
-                    : 'text-[#5B564D] hover:text-[#1F1D1A]'
-                }`}
-              >
-                Controls
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('train')}
-                className={`py-3 text-sm font-medium whitespace-nowrap cursor-pointer border-l border-[#D6CFC2] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C4552D] ${
-                  activeTab === 'train'
-                    ? 'bg-[#FAF7F1] text-[#1F1D1A] border-b-2 border-b-[#C4552D] -mb-[1px]'
-                    : 'text-[#5B564D] hover:text-[#1F1D1A]'
-                }`}
-              >
-                Train Mode
-              </button>
-            </div>
-
-            <div className="p-5">
-              {activeTab === 'controls' ? (
-                <ControlsPanel
-                  config={stabilityConfig}
-                  onChangeConfig={setStabilityConfig}
-                  totalSamples={samples.length}
-                  trainedLabelCount={trainedLabelCount}
-                  dataSourceNote={dataSourceNote}
-                  onOpenTrain={() => setActiveTab('train')}
-                />
-              ) : (
-                <TrainPanel
-                  selectedLabel={selectedLabel}
-                  onSelectLabel={setSelectedLabel}
-                  sampleCounts={sampleCounts}
-                  totalSamples={samples.length}
-                  isCameraRunning={isRunning}
-                  handPresent={handCount > 0}
-                  isRecording={isRecording}
-                  recordingProgress={recordingProgress}
-                  recordingTarget={RECORD_TARGET_SAMPLES}
-                  onStartRecording={handleStartRecording}
-                  onStopRecording={handleStopRecording}
-                  onTrainFromVideo={handleTrainFromVideo}
-                  onClearLabel={handleClearLabel}
-                  onExportJson={handleExportJson}
-                  onImportJson={handleImportJson}
-                  onResetStarter={handleResetStarter}
-                  onStartCamera={startCamera}
-                />
-              )}
-            </div>
-          </aside>
-        </div>
-
-        {/* How to use + inline SVG reference chart */}
-        <SignGuide
-          sampleCounts={sampleCounts}
-          onSelectForTraining={handleSelectSignFromGuide}
+    <div
+      onMouseMove={bumpChromeVisibility}
+      onTouchStart={bumpChromeVisibility}
+      onFocusCapture={bumpChromeVisibility}
+      className="relative h-dvh w-screen overflow-hidden bg-[#0A0A0A] text-[#FAFAFA]"
+    >
+      {/* Full-screen 100% edge-to-edge camera surface */}
+      <main className="relative h-full w-full overflow-hidden">
+        <CameraStage
+          videoRef={videoRef}
+          canvasRef={canvasRef}
+          status={status}
+          errorMessage={errorMessage}
+          delegateUsed={delegateUsed}
+          handCount={handCount}
+          prediction={prediction}
+          faceEnabled={faceEnabled}
+          faceAnalysis={faceAnalysis}
+          holdProgress={holdProgress}
+          spaceProgress={spaceProgress}
+          transcript={transcript}
+          isRecording={isRecording}
+          recordingLabel={selectedLabel}
+          recordingProgress={recordingProgress}
+          recordingTarget={RECORD_TARGET_SAMPLES}
+          onStartCamera={startCamera}
         />
       </main>
 
-      <footer className="border-t border-[#D6CFC2] bg-[#F6F2EA]">
-        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-5 py-6 text-xs text-[#7A7469] sm:px-8">
-          <p>
-            SignCaption — 100% client-side MediaPipe HandLandmarker &amp; KNN classifier. No servers, no accounts, no paid APIs.
-          </p>
-          <p>Webcam video never leaves your device.</p>
+      {/* Transparent floating header (auto-hides during pure camera view) */}
+      <Header
+        status={status}
+        isRunning={isRunning}
+        visible={showFloatingChrome}
+        transcript={transcript}
+        showSkeleton={showSkeleton}
+        faceEnabled={faceEnabled}
+        stabilityConfig={stabilityConfig}
+        totalSamples={samples.length}
+        trainedLabelCount={trainedLabelCount}
+        dataSourceNote={dataSourceNote}
+        onStartCamera={startCamera}
+        onStopCamera={stopCamera}
+        onToggleSkeleton={() => setShowSkeleton((s) => !s)}
+        onToggleFace={() => {
+          setFaceEnabled((prev) => {
+            if (prev) setFaceAnalysis(null);
+            return !prev;
+          });
+        }}
+        onSpace={handleSpace}
+        onBackspace={handleBackspace}
+        onClear={handleClear}
+        onChangeConfig={setStabilityConfig}
+        onOpenTrain={() => setActiveDrawer('train')}
+        onPopoverOpenChange={setHeaderPopoverOpen}
+      />
+
+      {/* Transparent floating footer: ONLY Train Mode and Sign Guide */}
+      <footer
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-transparent transition-opacity duration-200 ${
+          showFloatingChrome ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        <div
+          className={`flex items-center justify-center gap-3 px-4 pb-3.5 pt-2 ${
+            showFloatingChrome ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => toggleDrawer('train')}
+            aria-pressed={activeDrawer === 'train'}
+            className={`inline-flex items-center justify-center gap-2 h-9 px-4 border text-xs sm:text-sm font-medium whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D] ${
+              activeDrawer === 'train'
+                ? 'border-[#C4552D] bg-[#C4552D] text-white'
+                : 'border-white/25 bg-[#141414]/85 text-white hover:border-white hover:bg-[#1F1F1F]'
+            }`}
+          >
+            <Sliders className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Train Mode</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toggleDrawer('guide')}
+            aria-pressed={activeDrawer === 'guide'}
+            className={`inline-flex items-center justify-center gap-2 h-9 px-4 border text-xs sm:text-sm font-medium whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D] ${
+              activeDrawer === 'guide'
+                ? 'border-[#C4552D] bg-[#C4552D] text-white'
+                : 'border-white/25 bg-[#141414]/85 text-white hover:border-white hover:bg-[#1F1F1F]'
+            }`}
+          >
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Sign Guide</span>
+          </button>
         </div>
       </footer>
+
+      {/* Train Mode side sheet (keeps live camera visible on the left while recording) */}
+      {activeDrawer === 'train' && (
+        <aside
+          aria-label="Train Mode"
+          className="absolute inset-y-0 right-0 z-40 flex w-full max-w-[380px] flex-col border-l border-[#2A2A2A] bg-[#0F0F0F] text-[#FAFAFA]"
+        >
+          <div className="flex shrink-0 items-center justify-between border-b border-[#2A2A2A] px-5 py-3.5">
+            <h2 className="font-serif text-lg font-medium text-white">Train Mode</h2>
+            <button
+              type="button"
+              onClick={() => setActiveDrawer('none')}
+              aria-label="Close Train Mode"
+              className="inline-flex h-8 w-8 items-center justify-center border border-white/20 bg-[#181818] text-white cursor-pointer transition-colors hover:border-white"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-5">
+            <TrainPanel
+              selectedLabel={selectedLabel}
+              onSelectLabel={setSelectedLabel}
+              sampleCounts={sampleCounts}
+              totalSamples={samples.length}
+              isCameraRunning={isRunning}
+              handPresent={handCount > 0}
+              isRecording={isRecording}
+              recordingProgress={recordingProgress}
+              recordingTarget={RECORD_TARGET_SAMPLES}
+              onStartRecording={handleStartRecording}
+              onStopRecording={handleStopRecording}
+              onTrainFromVideo={handleTrainFromVideo}
+              onClearLabel={handleClearLabel}
+              onExportJson={handleExportJson}
+              onImportJson={handleImportJson}
+              onResetStarter={handleResetStarter}
+              onStartCamera={startCamera}
+            />
+          </div>
+        </aside>
+      )}
+
+      {/* Sign Guide overlay sheet */}
+      {activeDrawer === 'guide' && (
+        <div
+          role="dialog"
+          aria-label="Sign Guide"
+          className="absolute inset-0 z-40 flex flex-col bg-[#0A0A0A] text-[#FAFAFA]"
+        >
+          <div className="flex shrink-0 items-center justify-between border-b border-[#2A2A2A] px-5 py-3 sm:px-8">
+            <span className="font-serif text-lg font-medium text-white">Sign Guide</span>
+            <button
+              type="button"
+              onClick={() => setActiveDrawer('none')}
+              aria-label="Close Sign Guide"
+              className="inline-flex items-center gap-1.5 border border-white/25 bg-[#141414] px-3 py-1.5 text-xs font-medium text-white cursor-pointer transition-colors hover:border-white"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Close</span>
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            <SignGuide
+              sampleCounts={sampleCounts}
+              onSelectForTraining={handleSelectSignFromGuide}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

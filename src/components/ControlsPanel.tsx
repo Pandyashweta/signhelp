@@ -18,22 +18,21 @@ export function ControlsPanel({
   onOpenTrain,
 }: ControlsPanelProps) {
   return (
-    <div className="space-y-6">
-      {/* Margin note */}
-      <p className="font-serif italic text-sm leading-relaxed text-[#5B564D]">
+    <div className="space-y-6 text-[#FAFAFA]">
+      <p className="font-serif italic text-sm leading-relaxed text-[#A3A3A3]">
         Hold each handshape steady until the white bar fills. Drop your hand out of frame for 1.5 seconds to finish a word.
       </p>
 
       {/* Stability timing controls */}
-      <div className="space-y-4 border-t border-[#D6CFC2] pt-5">
-        <h3 className="font-serif text-base font-medium text-[#1F1D1A]">
+      <div className="space-y-4 border-t border-[#2A2A2A] pt-5">
+        <h3 className="font-serif text-base font-medium text-white">
           Caption Timing
         </h3>
 
         <label className="block space-y-1.5">
-          <div className="flex items-baseline justify-between text-xs text-[#5B564D]">
+          <div className="flex items-baseline justify-between text-xs text-[#A3A3A3]">
             <span>Hold duration to commit</span>
-            <span className="font-mono tabular-nums text-[#1F1D1A]">{config.holdMs} ms</span>
+            <span className="font-mono tabular-nums text-white">{config.holdMs} ms</span>
           </div>
           <input
             type="range"
@@ -46,16 +45,16 @@ export function ControlsPanel({
             }
             className="w-full accent-[#C4552D] cursor-pointer"
           />
-          <div className="flex justify-between text-[11px] text-[#7A7469]">
+          <div className="flex justify-between text-[11px] text-[#7A7A7A]">
             <span>Faster (400 ms)</span>
             <span>Steadier (1200 ms)</span>
           </div>
         </label>
 
         <label className="block space-y-1.5">
-          <div className="flex items-baseline justify-between text-xs text-[#5B564D]">
+          <div className="flex items-baseline justify-between text-xs text-[#A3A3A3]">
             <span>Minimum confidence</span>
-            <span className="font-mono tabular-nums text-[#1F1D1A]">
+            <span className="font-mono tabular-nums text-white">
               {Math.round(config.minConfidence * 100)}%
             </span>
           </div>
@@ -70,7 +69,7 @@ export function ControlsPanel({
             }
             className="w-full accent-[#C4552D] cursor-pointer"
           />
-          <div className="flex justify-between text-[11px] text-[#7A7469]">
+          <div className="flex justify-between text-[11px] text-[#7A7A7A]">
             <span>Lenient (35%)</span>
             <span>Strict (85%)</span>
           </div>
@@ -78,10 +77,10 @@ export function ControlsPanel({
 
         <div className="flex items-start justify-between gap-3 pt-1">
           <div>
-            <span className="block text-sm font-medium text-[#1F1D1A]">
+            <span className="block text-sm font-medium text-white">
               Auto-space on hand pause
             </span>
-            <span className="block text-xs text-[#5B564D]">
+            <span className="block text-xs text-[#A3A3A3]">
               Inserts a space after 1.5 s with no hand in frame.
             </span>
           </div>
@@ -98,11 +97,11 @@ export function ControlsPanel({
             className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D] ${
               config.autoSpaceEnabled
                 ? 'border-[#C4552D] bg-[#C4552D]'
-                : 'border-[#B8AFA1] bg-[#EDE7DC]'
+                : 'border-[#3A3A3A] bg-[#1E1E1E]'
             }`}
           >
             <span
-              className={`inline-block h-4 w-4 bg-[#FAF7F1] transition-transform ${
+              className={`inline-block h-4 w-4 bg-white transition-transform ${
                 config.autoSpaceEnabled ? 'translate-x-5.5' : 'translate-x-0.5'
               }`}
             />
@@ -111,31 +110,31 @@ export function ControlsPanel({
       </div>
 
       {/* Dataset summary & quick jump to Train Mode */}
-      <div className="space-y-3 border-t border-[#D6CFC2] pt-5">
-        <h3 className="font-serif text-base font-medium text-[#1F1D1A]">
+      <div className="space-y-3 border-t border-[#2A2A2A] pt-5">
+        <h3 className="font-serif text-base font-medium text-white">
           Active Sign Model
         </h3>
-        <div className="text-xs text-[#5B564D] space-y-1">
-          <p className="font-mono tabular-nums text-[#1F1D1A]">
+        <div className="text-xs text-[#A3A3A3] space-y-1">
+          <p className="font-mono tabular-nums text-white">
             {totalSamples} samples · {trainedLabelCount} / 29 signs
           </p>
           <p>{dataSourceNote}</p>
         </div>
-        <p className="text-xs leading-relaxed text-[#5B564D]">
+        <p className="text-xs leading-relaxed text-[#A3A3A3]">
           Hands and camera angles vary a lot. Recording ~30 samples of your own hand in Train Mode makes accuracy noticeably sharper.
         </p>
         <button
           type="button"
           onClick={onOpenTrain}
-          className="w-full border border-[#1F1D1A] bg-[#F6F2EA] px-4 py-2 text-sm font-medium text-[#1F1D1A] cursor-pointer transition-colors hover:bg-[#1F1D1A] hover:text-[#FAF7F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]"
+          className="w-full border border-white/30 bg-[#1A1A1A] px-4 py-2 text-sm font-medium text-white cursor-pointer transition-colors hover:bg-white hover:text-[#0A0A0A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]"
         >
           Open Train Mode
         </button>
       </div>
 
       {/* Honest scope note */}
-      <div className="border-t border-[#D6CFC2] pt-5 text-xs leading-relaxed text-[#5B564D] space-y-1.5">
-        <p className="font-medium text-[#1F1D1A]">Realistic scope</p>
+      <div className="border-t border-[#2A2A2A] pt-5 text-xs leading-relaxed text-[#A3A3A3] space-y-1.5">
+        <p className="font-medium text-white">Realistic scope</p>
         <p>
           Recognizes 24 static ASL letters (A–Z except J and Z, which require motion) plus 5 static word signs: HELLO, YES, NO, THANKS, and I-LOVE-YOU. It does not translate full grammatical ASL sentences.
         </p>

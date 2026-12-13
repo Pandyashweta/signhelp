@@ -6,25 +6,23 @@ interface SignGuideProps {
 }
 
 /**
- * Clean, original inline SVG schematic depicting finger states for a sign:
- * - Extended fingers stand upright in terracotta ink (#C4552D)
- * - Bent / hooked / pinched fingers arch softly in charcoal (#1F1D1A)
+ * Clean, original inline SVG schematic depicting finger states for a sign on a dark canvas:
+ * - Extended fingers stand upright in terracotta (#C4552D)
+ * - Bent / hooked fingers arch softly in crisp white (#FAFAFA)
  * - Curled fingers rest tucked into the palm
- * - Orientation arrow hints at sideways / downward / brow-salute / chin posture
  */
 function SignSchematic({ sign }: { sign: SignDefinition }) {
   if (!sign.supported || !sign.fingers) {
     return (
       <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true" className="shrink-0">
-        <rect x="2" y="2" width="40" height="40" stroke="#D6CFC2" strokeDasharray="3 3" />
-        <path d="M14 14L30 30M30 14L14 30" stroke="#7A7469" strokeWidth="1.4" strokeLinecap="round" />
+        <rect x="2" y="2" width="40" height="40" stroke="#2A2A2A" strokeDasharray="3 3" />
+        <path d="M14 14L30 30M30 14L14 30" stroke="#666666" strokeWidth="1.4" strokeLinecap="round" />
       </svg>
     );
   }
 
   const [thumb, index, middle, ring, pinky] = sign.fingers;
 
-  // Rotation for hand orientation cues
   const rotation =
     sign.orientation === 'side'
       ? -70
@@ -41,13 +39,13 @@ function SignSchematic({ sign }: { sign: SignDefinition }) {
 
   return (
     <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true" className="shrink-0">
-      <rect x="0.75" y="0.75" width="42.5" height="42.5" fill="#F6F2EA" stroke="#D6CFC2" strokeWidth="1" />
+      <rect x="0.75" y="0.75" width="42.5" height="42.5" fill="#0D0D0D" stroke="#2A2A2A" strokeWidth="1" />
       <g transform={`rotate(${rotation} 22 24)`}>
         {/* Palm silhouette */}
         <path
           d="M14 23H33V31C33 34.3 30.3 37 27 37H20C16.7 37 14 34.3 14 31V23Z"
-          fill="#FAF7F1"
-          stroke="#1F1D1A"
+          fill="#181818"
+          stroke="#FAFAFA"
           strokeWidth="1.3"
         />
 
@@ -63,7 +61,7 @@ function SignSchematic({ sign }: { sign: SignDefinition }) {
         {thumb === 1 && (
           <path
             d="M14 27L11 23L14.5 21"
-            stroke="#1F1D1A"
+            stroke="#FAFAFA"
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -80,18 +78,17 @@ function SignSchematic({ sign }: { sign: SignDefinition }) {
         {thumb === 0 && (
           <path
             d="M14.5 28.5L19.5 29"
-            stroke="#7A7469"
+            stroke="#7A7A7A"
             strokeWidth="1.8"
             strokeLinecap="round"
           />
         )}
 
-        {/* Four fingers: index, middle, ring, pinky */}
+        {/* Four fingers */}
         {fingerStates.map((state, idx) => {
           const x = fingerX[idx];
           const topY = idx === 1 ? 8 : idx === 3 ? 12 : 9.5;
           if (state === 2) {
-            // Extended upright
             return (
               <line
                 key={idx}
@@ -106,7 +103,6 @@ function SignSchematic({ sign }: { sign: SignDefinition }) {
             );
           }
           if (state === 3) {
-            // Pinching or crossed
             return (
               <path
                 key={idx}
@@ -119,27 +115,25 @@ function SignSchematic({ sign }: { sign: SignDefinition }) {
             );
           }
           if (state === 1) {
-            // Hooked / curved
             return (
               <path
                 key={idx}
                 d={`M${x} 23 L${x} 16.5 Q${x} 13.5 ${x - 2.5} 15.5`}
-                stroke="#1F1D1A"
+                stroke="#FAFAFA"
                 strokeWidth="2"
                 strokeLinecap="round"
                 fill="none"
               />
             );
           }
-          // Curled into palm
           return (
             <circle
               key={idx}
               cx={x}
               cy={23}
               r="1.8"
-              fill="#FAF7F1"
-              stroke="#5B564D"
+              fill="#141414"
+              stroke="#8A8A8A"
               strokeWidth="1.3"
             />
           );
@@ -153,42 +147,42 @@ export function SignGuide({ sampleCounts, onSelectForTraining }: SignGuideProps)
   return (
     <section
       id="sign-guide"
-      className="mt-12 border-t border-[#D6CFC2] pt-10 pb-16"
+      className="mx-auto max-w-[1280px] px-5 py-6 sm:px-8 sm:py-8 text-[#FAFAFA]"
       aria-labelledby="guide-heading"
     >
-      {/* Editorial How-to-use intro */}
+      {/* How-to-use intro */}
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="lg:col-span-4 space-y-2.5">
           <h2
             id="guide-heading"
-            className="font-serif text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#1F1D1A] text-balance"
+            className="font-serif text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-white text-balance"
           >
             How to use &amp; sign reference
           </h2>
-          <p className="font-serif italic text-sm text-[#5B564D]">
+          <p className="font-serif italic text-sm text-[#A3A3A3]">
             A realistic pocket chart for static signs.
           </p>
         </div>
 
-        <div className="lg:col-span-8 grid gap-6 sm:grid-cols-3 text-sm leading-relaxed text-[#5B564D]">
-          <div className="space-y-1.5 border-t border-[#D6CFC2] pt-3">
-            <h3 className="font-serif text-base font-medium text-[#1F1D1A]">
+        <div className="lg:col-span-8 grid gap-6 sm:grid-cols-3 text-sm leading-relaxed text-[#A3A3A3]">
+          <div className="space-y-1.5 border-t border-[#2A2A2A] pt-3">
+            <h3 className="font-serif text-base font-medium text-white">
               01. Face even light
             </h3>
             <p>
               Keep one hand centered at chest or shoulder height. Left and right hands are mirrored automatically so one model fits both.
             </p>
           </div>
-          <div className="space-y-1.5 border-t border-[#D6CFC2] pt-3">
-            <h3 className="font-serif text-base font-medium text-[#1F1D1A]">
+          <div className="space-y-1.5 border-t border-[#2A2A2A] pt-3">
+            <h3 className="font-serif text-base font-medium text-white">
               02. Hold for ~0.7 s
             </h3>
             <p>
               A letter commits only after holding steadily, preventing flickers. Drop your hand for 1.5 s (or press Space) to end a word.
             </p>
           </div>
-          <div className="space-y-1.5 border-t border-[#D6CFC2] pt-3">
-            <h3 className="font-serif text-base font-medium text-[#1F1D1A]">
+          <div className="space-y-1.5 border-t border-[#2A2A2A] pt-3">
+            <h3 className="font-serif text-base font-medium text-white">
               03. Train your hand
             </h3>
             <p>
@@ -200,11 +194,11 @@ export function SignGuide({ sampleCounts, onSelectForTraining }: SignGuideProps)
 
       {/* 5 Supported Word Signs */}
       <div className="mt-10 space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#D6CFC2] pb-2">
-          <h3 className="font-serif text-lg font-medium text-[#1F1D1A]">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#2A2A2A] pb-2">
+          <h3 className="font-serif text-lg font-medium text-white">
             Starter word signs (5)
           </h3>
-          <span className="text-xs text-[#7A7469]">
+          <span className="text-xs text-[#8A8A8A]">
             Click any card to record custom samples in Train Mode
           </span>
         </div>
@@ -217,19 +211,19 @@ export function SignGuide({ sampleCounts, onSelectForTraining }: SignGuideProps)
                 key={sign.id}
                 type="button"
                 onClick={() => onSelectForTraining(sign.id)}
-                className="group flex items-start gap-3 border border-[#D6CFC2] bg-[#FAF7F1] p-3 text-left cursor-pointer transition-colors hover:border-[#1F1D1A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]"
+                className="group flex items-start gap-3 border border-[#2A2A2A] bg-[#141414] p-3 text-left cursor-pointer transition-colors hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]"
               >
                 <SignSchematic sign={sign} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-1">
-                    <span className="font-serif text-sm font-medium text-[#1F1D1A] group-hover:text-[#C4552D] transition-colors">
+                    <span className="font-serif text-sm font-medium text-white group-hover:text-[#C4552D] transition-colors">
                       {sign.label}
                     </span>
-                    <span className="font-mono text-[11px] tabular-nums text-[#7A7469]">
+                    <span className="font-mono text-[11px] tabular-nums text-[#8A8A8A]">
                       {count}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs leading-snug text-[#5B564D]">
+                  <p className="mt-1 text-xs leading-snug text-[#A3A3A3]">
                     {sign.cue}
                   </p>
                 </div>
@@ -239,13 +233,13 @@ export function SignGuide({ sampleCounts, onSelectForTraining }: SignGuideProps)
         </div>
       </div>
 
-      {/* 26 Letters Reference Chart (24 static supported + J & Z marked motion) */}
+      {/* 26 Letters Reference Chart */}
       <div className="mt-9 space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#D6CFC2] pb-2">
-          <h3 className="font-serif text-lg font-medium text-[#1F1D1A]">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#2A2A2A] pb-2">
+          <h3 className="font-serif text-lg font-medium text-white">
             ASL fingerspelling alphabet (A–Z)
           </h3>
-          <span className="text-xs text-[#7A7469]">
+          <span className="text-xs text-[#8A8A8A]">
             24 static letters supported · J and Z require motion
           </span>
         </div>
@@ -258,19 +252,19 @@ export function SignGuide({ sampleCounts, onSelectForTraining }: SignGuideProps)
               return (
                 <div
                   key={sign.id}
-                  className="flex items-start gap-3 border border-dashed border-[#D6CFC2] bg-[#EDE7DC]/60 p-3 text-left opacity-80"
+                  className="flex items-start gap-3 border border-dashed border-[#2A2A2A] bg-[#101010] p-3 text-left opacity-75"
                 >
                   <SignSchematic sign={sign} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="font-serif text-base font-medium text-[#5B564D] line-through">
+                      <span className="font-serif text-base font-medium text-[#737373] line-through">
                         {sign.label}
                       </span>
-                      <span className="text-[11px] text-[#7A7469]">
+                      <span className="text-[11px] text-[#737373]">
                         motion, not supported
                       </span>
                     </div>
-                    <p className="mt-0.5 text-xs leading-snug text-[#7A7469]">
+                    <p className="mt-0.5 text-xs leading-snug text-[#737373]">
                       {sign.cue}
                     </p>
                   </div>
@@ -283,19 +277,19 @@ export function SignGuide({ sampleCounts, onSelectForTraining }: SignGuideProps)
                 key={sign.id}
                 type="button"
                 onClick={() => onSelectForTraining(sign.id)}
-                className="group flex items-start gap-3 border border-[#D6CFC2] bg-[#FAF7F1] p-3 text-left cursor-pointer transition-colors hover:border-[#1F1D1A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]"
+                className="group flex items-start gap-3 border border-[#2A2A2A] bg-[#141414] p-3 text-left cursor-pointer transition-colors hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]"
               >
                 <SignSchematic sign={sign} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-serif text-base font-medium text-[#1F1D1A] group-hover:text-[#C4552D] transition-colors">
+                    <span className="font-serif text-base font-medium text-white group-hover:text-[#C4552D] transition-colors">
                       {sign.label}
                     </span>
-                    <span className="font-mono text-[11px] tabular-nums text-[#7A7469]">
+                    <span className="font-mono text-[11px] tabular-nums text-[#8A8A8A]">
                       {count} samples
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs leading-snug text-[#5B564D]">
+                  <p className="mt-0.5 text-xs leading-snug text-[#A3A3A3]">
                     {sign.cue}
                   </p>
                 </div>

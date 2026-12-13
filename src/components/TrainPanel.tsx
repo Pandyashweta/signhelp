@@ -59,7 +59,6 @@ export function TrainPanel({
   const selectedSign = SUPPORTED_SIGN_MAP[selectedLabel];
   const currentCount = sampleCounts[selectedLabel] ?? 0;
 
-  // SVG progress ring geometry
   const ringRadius = 22;
   const circumference = 2 * Math.PI * ringRadius;
   const pct = isRecording ? recordingProgress / Math.max(1, recordingTarget) : 0;
@@ -99,25 +98,25 @@ export function TrainPanel({
   };
 
   return (
-    <div className="space-y-5">
-      <p className="font-serif italic text-sm leading-relaxed text-[#5B564D]">
+    <div className="space-y-5 text-[#FAFAFA]">
+      <p className="font-serif italic text-sm leading-relaxed text-[#A3A3A3]">
         Pick a sign below, record ~30 webcam frames (front or back-of-hand angle), or extract samples from a local sign video clip.
       </p>
 
       {/* Recording studio block */}
-      <div className="border border-[#D6CFC2] bg-[#F6F2EA] p-4 space-y-3.5">
+      <div className="border border-[#2A2A2A] bg-[#141414] p-4 space-y-3.5">
         <div className="flex items-baseline justify-between gap-2">
           <div>
-            <span className="text-xs text-[#7A7469]">Selected sign</span>
-            <h3 className="font-serif text-xl font-medium text-[#1F1D1A]">{selectedLabel}</h3>
+            <span className="text-xs text-[#8A8A8A]">Selected sign</span>
+            <h3 className="font-serif text-xl font-medium text-white">{selectedLabel}</h3>
           </div>
-          <span className="font-mono text-xs tabular-nums text-[#5B564D]">
+          <span className="font-mono text-xs tabular-nums text-[#A3A3A3]">
             {currentCount} {currentCount === 1 ? 'sample' : 'samples'}
           </span>
         </div>
 
         {selectedSign && (
-          <p className="text-xs leading-relaxed text-[#5B564D]">{selectedSign.cue}</p>
+          <p className="text-xs leading-relaxed text-[#A3A3A3]">{selectedSign.cue}</p>
         )}
 
         {!isCameraRunning ? (
@@ -125,7 +124,7 @@ export function TrainPanel({
             type="button"
             onClick={onStartCamera}
             disabled={videoScan.active}
-            className="w-full border border-[#C4552D] bg-[#C4552D] px-4 py-2.5 text-sm font-medium text-[#FAF7F1] cursor-pointer transition-colors hover:bg-[#A64320] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F1D1A]"
+            className="w-full border border-[#C4552D] bg-[#C4552D] px-4 py-2.5 text-sm font-medium text-white cursor-pointer transition-colors hover:bg-[#A64320] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             Start Camera to Record
           </button>
@@ -139,7 +138,7 @@ export function TrainPanel({
                   cy="26"
                   r={ringRadius}
                   fill="none"
-                  stroke="#D6CFC2"
+                  stroke="#2A2A2A"
                   strokeWidth="3.5"
                 />
                 <circle
@@ -155,7 +154,7 @@ export function TrainPanel({
                   className="transition-[stroke-dashoffset] duration-75"
                 />
               </svg>
-              <span className="absolute font-mono text-[11px] font-medium tabular-nums text-[#1F1D1A]">
+              <span className="absolute font-mono text-[11px] font-medium tabular-nums text-white">
                 {isRecording ? `${recordingProgress}` : `${recordingTarget}`}
               </span>
             </div>
@@ -165,17 +164,17 @@ export function TrainPanel({
                 type="button"
                 disabled={videoScan.active}
                 onClick={isRecording ? onStopRecording : onStartRecording}
-                className={`w-full border px-4 py-2 text-sm font-medium whitespace-nowrap cursor-pointer transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F1D1A] ${
+                className={`w-full border px-4 py-2 text-sm font-medium whitespace-nowrap cursor-pointer transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                   isRecording
-                    ? 'animate-record-pulse border-[#C4552D] bg-[#C4552D] text-[#FAF7F1]'
-                    : 'border-[#C4552D] bg-[#C4552D] text-[#FAF7F1] hover:bg-[#A64320]'
+                    ? 'animate-record-pulse border-[#C4552D] bg-[#C4552D] text-white'
+                    : 'border-[#C4552D] bg-[#C4552D] text-white hover:bg-[#A64320]'
                 }`}
               >
                 {isRecording
                   ? `Stop (${recordingProgress}/${recordingTarget})`
                   : `Record ${recordingTarget} Samples`}
               </button>
-              <p className="text-[11px] text-[#5B564D]">
+              <p className="text-[11px] text-[#A3A3A3]">
                 {isRecording
                   ? handPresent
                     ? 'Capturing landmarks — keep holding steady.'
@@ -189,12 +188,12 @@ export function TrainPanel({
         )}
 
         {/* Train directly from a local sign video clip (.mp4 / .webm / .mov) */}
-        <div className="border-t border-[#D6CFC2] pt-3 space-y-1.5">
+        <div className="border-t border-[#2A2A2A] pt-3 space-y-1.5">
           <button
             type="button"
             disabled={isRecording || videoScan.active}
             onClick={() => videoInputRef.current?.click()}
-            className="inline-flex w-full items-center justify-center gap-2 border border-[#D6CFC2] bg-[#FAF7F1] px-3 py-2 text-xs font-medium text-[#1F1D1A] whitespace-nowrap cursor-pointer transition-colors hover:border-[#1F1D1A] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]"
+            className="inline-flex w-full items-center justify-center gap-2 border border-white/20 bg-[#1B1B1B] px-3 py-2 text-xs font-medium text-white whitespace-nowrap cursor-pointer transition-colors hover:border-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]"
           >
             {videoScan.active ? (
               <>
@@ -217,20 +216,20 @@ export function TrainPanel({
             onChange={handleVideoFileChange}
             className="hidden"
           />
-          <p className="text-[11px] leading-snug text-[#7A7469]">
+          <p className="text-[11px] leading-snug text-[#8A8A8A]">
             Upload a local .mp4/.webm clip of this sign to extract landmarks in your browser (YouTube URLs cannot be scanned directly due to browser CORS restrictions).
           </p>
         </div>
 
         {currentCount > 0 && !isRecording && !videoScan.active && (
-          <div className="flex justify-end pt-1 border-t border-[#D6CFC2]">
+          <div className="flex justify-end pt-1 border-t border-[#2A2A2A]">
             <button
               type="button"
               onClick={() => {
                 onClearLabel(selectedLabel);
                 setNotice({ kind: 'info', text: `Cleared samples for "${selectedLabel}".` });
               }}
-              className="inline-flex items-center gap-1.5 text-xs text-[#5B564D] cursor-pointer hover:text-[#C4552D] transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs text-[#A3A3A3] cursor-pointer hover:text-[#C4552D] transition-colors"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Clear &ldquo;{selectedLabel}&rdquo; samples</span>
@@ -242,8 +241,8 @@ export function TrainPanel({
       {/* 5 Word signs picker */}
       <div className="space-y-2">
         <div className="flex items-baseline justify-between">
-          <span className="text-xs font-medium text-[#1F1D1A]">Word signs (5)</span>
-          <span className="text-[11px] text-[#7A7469]">static holds</span>
+          <span className="text-xs font-medium text-white">Word signs (5)</span>
+          <span className="text-[11px] text-[#8A8A8A]">static holds</span>
         </div>
         <div className="grid grid-cols-2 gap-1.5">
           {WORD_SIGNS.map((sign) => {
@@ -257,14 +256,14 @@ export function TrainPanel({
                 onClick={() => onSelectLabel(sign.id)}
                 className={`flex items-center justify-between border px-2.5 py-2 text-left text-xs transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C4552D] ${
                   active
-                    ? 'border-[#C4552D] bg-[#C4552D] text-[#FAF7F1]'
-                    : 'border-[#D6CFC2] bg-[#FAF7F1] text-[#1F1D1A] hover:border-[#1F1D1A]'
+                    ? 'border-[#C4552D] bg-[#C4552D] text-white'
+                    : 'border-[#2A2A2A] bg-[#141414] text-[#FAFAFA] hover:border-white'
                 }`}
               >
                 <span className="font-medium truncate">{sign.label}</span>
                 <span
                   className={`ml-1.5 font-mono text-[11px] tabular-nums shrink-0 ${
-                    active ? 'text-[#FAF7F1]/85' : 'text-[#7A7469]'
+                    active ? 'text-white/85' : 'text-[#8A8A8A]'
                   }`}
                 >
                   {count}
@@ -278,8 +277,8 @@ export function TrainPanel({
       {/* Letters A-Z picker (J and Z explicitly marked unsupported) */}
       <div className="space-y-2">
         <div className="flex items-baseline justify-between">
-          <span className="text-xs font-medium text-[#1F1D1A]">Letters A–Z</span>
-          <span className="text-[11px] text-[#7A7469]">J &amp; Z require motion</span>
+          <span className="text-xs font-medium text-white">Letters A–Z</span>
+          <span className="text-[11px] text-[#8A8A8A]">J &amp; Z require motion</span>
         </div>
         <div className="grid grid-cols-6 gap-1.5">
           {LETTER_SIGNS.map((sign) => {
@@ -291,7 +290,7 @@ export function TrainPanel({
                 <div
                   key={sign.id}
                   title={`${sign.label}: motion, not supported`}
-                  className="flex flex-col items-center justify-center border border-dashed border-[#D6CFC2] bg-[#EDE7DC]/70 py-1.5 text-center text-[#7A7469] select-none"
+                  className="flex flex-col items-center justify-center border border-dashed border-[#2A2A2A] bg-[#0F0F0F] py-1.5 text-center text-[#666666] select-none"
                 >
                   <span className="text-xs font-medium line-through">{sign.label}</span>
                   <span className="text-[9px] leading-none mt-0.5">motion</span>
@@ -308,18 +307,18 @@ export function TrainPanel({
                 title={`${sign.label} — ${count} samples`}
                 className={`flex flex-col items-center justify-center border py-1.5 text-center transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C4552D] ${
                   active
-                    ? 'border-[#C4552D] bg-[#C4552D] text-[#FAF7F1]'
-                    : 'border-[#D6CFC2] bg-[#FAF7F1] text-[#1F1D1A] hover:border-[#1F1D1A]'
+                    ? 'border-[#C4552D] bg-[#C4552D] text-white'
+                    : 'border-[#2A2A2A] bg-[#141414] text-[#FAFAFA] hover:border-white'
                 }`}
               >
                 <span className="text-xs font-semibold leading-none">{sign.label}</span>
                 <span
                   className={`mt-1 font-mono text-[10px] leading-none tabular-nums ${
                     active
-                      ? 'text-[#FAF7F1]/85'
+                      ? 'text-white/85'
                       : count >= 20
                         ? 'text-[#C4552D]'
-                        : 'text-[#7A7469]'
+                        : 'text-[#8A8A8A]'
                   }`}
                 >
                   {count}
@@ -331,10 +330,10 @@ export function TrainPanel({
       </div>
 
       {/* Persistence: localStorage auto-save + Export / Import JSON + Reset */}
-      <div className="space-y-2.5 border-t border-[#D6CFC2] pt-4">
-        <div className="flex items-baseline justify-between text-xs text-[#5B564D]">
+      <div className="space-y-2.5 border-t border-[#2A2A2A] pt-4">
+        <div className="flex items-baseline justify-between text-xs text-[#A3A3A3]">
           <span>Saved in browser storage</span>
-          <span className="font-mono tabular-nums text-[#1F1D1A]">{totalSamples} total</span>
+          <span className="font-mono tabular-nums text-white">{totalSamples} total</span>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -344,7 +343,7 @@ export function TrainPanel({
               onExportJson();
               setNotice({ kind: 'info', text: 'Exported samples.json to your downloads.' });
             }}
-            className="inline-flex items-center justify-center gap-1.5 border border-[#D6CFC2] bg-[#FAF7F1] px-3 py-2 text-xs font-medium text-[#1F1D1A] whitespace-nowrap cursor-pointer transition-colors hover:border-[#1F1D1A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]"
+            className="inline-flex items-center justify-center gap-1.5 border border-white/20 bg-[#141414] px-3 py-2 text-xs font-medium text-white whitespace-nowrap cursor-pointer transition-colors hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Export JSON</span>
@@ -353,7 +352,7 @@ export function TrainPanel({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center justify-center gap-1.5 border border-[#D6CFC2] bg-[#FAF7F1] px-3 py-2 text-xs font-medium text-[#1F1D1A] whitespace-nowrap cursor-pointer transition-colors hover:border-[#1F1D1A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]"
+            className="inline-flex items-center justify-center gap-1.5 border border-white/20 bg-[#141414] px-3 py-2 text-xs font-medium text-white whitespace-nowrap cursor-pointer transition-colors hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4552D]"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Import JSON</span>
@@ -370,7 +369,7 @@ export function TrainPanel({
         <button
           type="button"
           onClick={handleReset}
-          className="inline-flex w-full items-center justify-center gap-1.5 border border-[#D6CFC2] bg-[#F6F2EA] px-3 py-1.5 text-xs text-[#5B564D] cursor-pointer transition-colors hover:border-[#1F1D1A] hover:text-[#1F1D1A]"
+          className="inline-flex w-full items-center justify-center gap-1.5 border border-[#2A2A2A] bg-[#0F0F0F] px-3 py-1.5 text-xs text-[#A3A3A3] cursor-pointer transition-colors hover:border-white/40 hover:text-white"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{confirmReset ? 'Click again to restore starter set' : 'Reset to starter samples'}</span>
@@ -379,7 +378,7 @@ export function TrainPanel({
         {notice && (
           <p
             className={`text-xs leading-snug ${
-              notice.kind === 'error' ? 'text-[#C4552D] font-medium' : 'text-[#5B564D]'
+              notice.kind === 'error' ? 'text-[#C4552D] font-medium' : 'text-[#A3A3A3]'
             }`}
           >
             {notice.text}
